@@ -1,6 +1,10 @@
 import pandas as pd
 import numpy as np
-import MetaTrader5 as mt5
+MT5_AVAILABLE = True
+try:
+    import MetaTrader5 as mt5
+except ImportError:
+    MT5_AVAILABLE = False
 from typing import Dict, List, Any
 from aegis.core.orchestrator import AegisOrchestrator
 from aegis.core.smc import SMCEngine
@@ -14,10 +18,29 @@ class StrategyEngine:
 
     def evaluate_all(self, symbol: str) -> Dict[str, Any]:
         resolved_symbol = self.feed_engine._resolve_symbol(symbol)
-        if not mt5.initialize():
-            pass
-        mt5.symbol_select(resolved_symbol, True)
-        rates_m15 = mt5.copy_rates_from_pos(resolved_symbol, mt5.TIMEFRAME_M15, 0, 200)
+        rates_m15 = None
+        
+        if MT5_AVAILABLE:
+            try:
+                if mt5.initialize():
+                    mt5.symbol_select(resolved_symbol, True)
+                    rates_m15 = mt5.copy_rates_from_pos(resolved_symbol, mt5.TIMEFRAME_M15, 0, 200)
+            except Exception:
+                pass
+
+        if rates_m15 is None or len(rates_m15) < 50:
+            cached = self.orch.state_manager.candles_m15.get(resolved_symbol, [])
+            if len(cached) >= 50:
+                rates_m15 = [
+                    {
+                        'time': int(c.timestamp.timestamp()),
+                        'open': float(c.open),
+                        'high': float(c.high),
+                        'low': float(c.low),
+                        'close': float(c.close),
+                        'tick_volume': float(c.volume)
+                    } for c in cached
+                ]
 
         if rates_m15 is None or len(rates_m15) < 50:
             return {"setups": [], "strategies": []}
