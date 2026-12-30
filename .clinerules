@@ -1,0 +1,31 @@
+# .clinerules — Autonomous Delivery, Efficiency & Stack Standards
+
+## 1. End-to-End Execution (Zero Partial Passes)
+- Before editing, internally map every requirement from the prompt into a checklist. Do not stop until every item is fully implemented and wired across all affected layers (types/schemas, logic/engines, API/state stores, UI components, and build checks).
+- Whenever you modify an export, prop, payload shape, or enum, update every consumer in the same pass. Never leave stubs, `TODO` placeholders, or half-wired views.
+- Work autonomously: do NOT pause to ask clarifying questions on minor, reversible details. Pick the cleanest standard approach, complete the task, and note any key assumption briefly at the end.
+
+## 2. Token & Credit Efficiency
+- Read only the specific files and symbol definitions directly involved in the task; avoid broad repo scans or re-reading unchanged files.
+- Batch related edits cleanly and keep changes strictly scoped to the task—no unsolicited refactors or rewriting unrelated files.
+- Use one decisive Plan → Act pass: inspect target files first, then apply all edits cleanly before running verification.
+
+## 3. UI Hygiene & Zero Code Leaks (React / TypeScript)
+- NEVER render raw code, markdown fences, JSON dumps, stack traces, debug `console.log` text, or unformatted objects (`[object Object]`) in JSX.
+- Always guard dynamic values before rendering: check `typeof`, `Number.isFinite`, and safe property extraction with explicit fallbacks (`—`, `AWAITING FEED`, `PENDING`).
+
+- Apply monospace with `tabular-nums` to all prices, spreads, percentages, levels, counts, and PnL values.
+- Prevent layout regressions: single-line headers (`whitespace-nowrap`), no duplicate nav/status bars, no horizontal overflow/clipping, balanced responsive grids, and one accurate status badge per card matching its underlying numbers.
+- Wrap major data-driven views/widgets in clean error boundaries or safe empty states so a single malformed payload never blanks the whole screen.
+
+## 4. Data Integrity & Python / MT5 Bridge Standards
+- Never invent mock PnL, fake win rates, or hardcoded prices as live data. Clearly tag simulated/backtest figures (`BACKTEST / MOCK`) and show honest empty states (`—` / `AWAITING FEED`) when feeds or history are missing.
+- For MT5 execution/bridge code: validate symbol metadata dynamically (e.g., query `SYMBOL_FILLING_MODE` and fallback cleanly across `IOC` / `FOK` / `RETURN` to prevent `10030` errors), handle non-200/rejected order codes explicitly, and surface critical execution errors cleanly in the global alert/status bar.
+- Validate and sanitize API payloads on both backend (Python) and frontend (TypeScript) boundaries so backend shape changes never break UI rendering.
+
+## 5. Verification & Completion Report
+- After edits, run the relevant typecheck, lint, or build command and fix any errors you introduced before finishing.
+- End with a short, scannable completion report:
+  1. **Verification Matrix:** Each prompt requirement marked `DONE` or `BLOCKED` (with exact reason).
+  2. **Modified Files:** Bullet list of changed files.
+  3. **Assumptions / Remaining Data Notes:** Any fields still awaiting live feeds or manual verification.

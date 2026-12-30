@@ -1,0 +1,26 @@
+
+# Python build and cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# AEGIS database and secrets (CRITICAL)
+.env
+aegis.db
+aegis.db-journal
+
+# Process and runtime logs
+logs/
+*.log
+server.err
+server.out
+
+# System files
+.DS_Store
+Thumbs.db
+

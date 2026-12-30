@@ -1,0 +1,335 @@
+    <div class="p-4">
+      <div class="card p-4 bg-gradient-to-br from-surface to-canvas">
+        <div class="flex items-center gap-2 mb-2 text-primary-600">
+          <i data-lucide="zap" class="w-4 h-4"></i><span class="text-xs font-bold uppercase tracking-wider">AEGIS PRO</span>
+        </div>
+        <p class="text-[10px] text-inkSec mb-3">Advanced AI insights unlocked.</p>
+        <div class="w-full bg-border h-1.5 rounded-full overflow-hidden mb-1"><div id="sidebar-dd-bar" class="bg-primary-500 h-full w-0 transition-all"></div></div>
+        <div class="flex justify-between text-[9px] text-inkSec font-mono uppercase">
+          <span id="sidebar-dd-text">0.0% DD</span><span>2.5% MAX</span>
+        </div>
+        <div class="mt-4 pt-3 border-t border-border flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span></span>
+            <span class="text-[10px] font-mono text-ink">SYSTEM LIVE</span>
+          </div>
+          <span class="text-[10px] tabular text-inkSec" id="clock">00:00 UTC</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+<body class="flex h-screen overflow-hidden">
+  <aside class="w-64 flex-shrink-0 border-r border-border bg-surface flex flex-col justify-between h-full z-20">
+    <div>
+      <div class="h-16 border-b border-border flex items-center px-6 gap-3">
+        <div class="bg-primary-600 text-white p-1.5 rounded-lg"><i data-lucide="shield" class="w-5 h-5"></i></div>
+        <div>
+          <h1 class="font-bold tracking-widest text-base leading-tight">AEGIS</h1>
+          <div class="text-[9px] text-inkSec uppercase font-mono tracking-widest">Trading Terminal</div>
+        </div>
+      </div>
+      <nav class="p-4 space-y-1">
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 bg-primary-50 text-primary-600 rounded-lg font-medium"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 hover:bg-canvas rounded-lg text-inkSec font-medium transition-colors"><i data-lucide="bar-chart-2" class="w-4 h-4"></i> Markets</a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 hover:bg-canvas rounded-lg text-inkSec font-medium transition-colors"><i data-lucide="activity" class="w-4 h-4"></i> Signals</a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 hover:bg-canvas rounded-lg text-inkSec font-medium transition-colors"><i data-lucide="cpu" class="w-4 h-4"></i> AI Copilot</a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 hover:bg-canvas rounded-lg text-inkSec font-medium transition-colors"><i data-lucide="newspaper" class="w-4 h-4"></i> News</a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 hover:bg-canvas rounded-lg text-inkSec font-medium transition-colors"><i data-lucide="briefcase" class="w-4 h-4"></i> Portfolio</a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 hover:bg-canvas rounded-lg text-inkSec font-medium transition-colors"><i data-lucide="shield-check" class="w-4 h-4"></i> Risk</a>
+      </nav>
+    </div>
+  <div class="flex-1 flex flex-col h-full overflow-hidden">
+    <header class="h-16 border-b border-border bg-surface flex items-center justify-between px-6 shrink-0 z-10">
+      <div class="relative w-96">
+        <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-inkSec"></i>
+        <input type="text" placeholder="Search markets, assets, news..." class="w-full bg-canvas border border-border rounded-lg pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-primary-500 transition-colors">
+      </div>
+      <div class="flex items-center gap-5">
+        <button class="flex items-center gap-2 px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors shadow-sm">
+          <i data-lucide="cpu" class="w-4 h-4"></i><span class="text-xs font-bold tracking-wide">AI Copilot</span>
+        </button>
+        <div class="flex items-center gap-4 text-inkSec border-x border-border px-5">
+          <div class="relative cursor-pointer hover:text-ink"><i data-lucide="bell" class="w-4 h-4"></i><span class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span></div>
+          <i data-lucide="mail" class="w-4 h-4 cursor-pointer hover:text-ink"></i>
+          <i data-lucide="settings" class="w-4 h-4 cursor-pointer hover:text-ink"></i>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-primary-100 text-primary-600 flex items-center justify-center text-xs font-bold border border-primary-200">TK</div>
+        </div>
+      </div>
+    </header>
+    function renderUI() {
+      document.getElementById("val-equity").textContent = fmtUSD.format(state.equity);
+      document.getElementById("val-peak-equity").textContent = fmtUSD.format(state.peak_equity);
+      const dd = state.peak_equity > 0 ? ((state.peak_equity - state.equity) / state.peak_equity) * 100 : 0;
+      document.getElementById("sidebar-dd-text").textContent = dd.toFixed(2) + "% DD";
+      document.getElementById("sidebar-dd-bar").style.width = Math.min(100, (dd / 2.5) * 100) + "%";
+      
+      let sumHp = 0, count = 0;
+      for(let k in state.agents) { sumHp += state.agents[k].health_pool; count++; }
+      document.getElementById("val-health").textContent = count > 0 ? (sumHp / count).toFixed(1) + " HP" : "--- HP";
+      document.getElementById("val-agents-count").textContent = `Active Agents: ${count}`;
+      
+      const ns = state.chart_netscore.length > 0 ? state.chart_netscore[state.chart_netscore.length-1] : 0;
+      document.getElementById("val-netscore").textContent = ns > 0 ? "+" + ns.toFixed(2) : ns.toFixed(2);
+      const nsPct = Math.max(0, Math.min(100, ((ns + 1) / 2) * 100));
+      const dashoffset = 188.5 - (188.5 * (nsPct / 100));
+      document.getElementById("gauge-netscore").style.strokeDashoffset = 31.4 + dashoffset;
+      document.getElementById("gauge-netscore").classList.remove("text-primary-500", "text-green-500", "text-red-500");
+      if (ns >= 0.65) document.getElementById("gauge-netscore").classList.add("text-green-500");
+      else if (ns <= -0.65) document.getElementById("gauge-netscore").classList.add("text-red-500");
+      else document.getElementById("gauge-netscore").classList.add("text-primary-500");
+      
+      let weightHtml = "";
+      for(let [aid, agent] of Object.entries(state.agents)) {
+        const name = aid.replace("agent_", "").replace("_v1", "").toUpperCase();
+        const w = (agent.voting_weight || 0).toFixed(2);
+        const wpct = Math.min(100, (w / 2) * 100);
+        weightHtml += `<div class="mb-3"><div class="flex justify-between text-xs mb-1"><span class="font-medium text-ink">${name}</span><span class="text-inkSec tabular">${w}x</span></div><div class="w-full bg-canvas h-1.5 rounded-full overflow-hidden"><div class="bg-primary-500 h-full rounded-full" style="width: ${wpct}%"></div></div></div>`;
+      }
+      document.getElementById("list-weights").innerHTML = weightHtml;
+
+      let fHtml = "";
+      state.fundamentals.macro.forEach(m => fHtml += `<div class="flex justify-between text-[11px] p-2 bg-canvas rounded-lg mb-2"><span class="text-inkSec font-medium">${m.name}</span><span class="font-bold text-ink">${m.value}%</span></div>`);
+      state.fundamentals.news.slice(0,3).forEach(n => {
+        let color = n.sentiment_label === "BULLISH" ? "text-green-600" : (n.sentiment_label === "BEARISH" ? "text-red-600" : "text-inkSec");
+        fHtml += `<div class="flex gap-3 mb-3 items-start"><div class="mt-0.5"><i data-lucide="newspaper" class="w-4 h-4 text-inkSec"></i></div><div><div class="text-[11px] font-medium leading-tight text-ink mb-1 line-clamp-2">${n.title}</div><div class="flex justify-between items-center"><span class="text-[9px] font-bold ${color} uppercase tracking-wider">${n.sentiment_label}</span></div></div></div>`;
+      });
+      document.getElementById("list-fundamentals").innerHTML = fHtml || `<div class="text-xs text-inkSec italic">Awaiting data...</div>`;
+      
+      let pHtml = "";
+      state.open_positions.forEach(p => {
+        const sideColor = p.side === "BUY" ? "text-green-600" : "text-red-600";
+        const pnlColor = p.unrealized_pnl >= 0 ? "text-green-600" : "text-red-600";
+        pHtml += `<div class="p-3 bg-canvas rounded-xl border border-border"><div class="flex justify-between font-bold text-xs mb-1 text-ink"><span class="flex items-center gap-1"><span class="${sideColor} mr-1">${p.side}</span>${p.symbol}</span><span class="${pnlColor}">${fmtUSD.format(p.unrealized_pnl)}</span></div><div class="flex justify-between tabular text-[10px] text-inkSec"><span>E: ${p.entry_price}</span><span>S: ${p.current_lot_size} L</span></div></div>`;
+      });
+      document.getElementById("list-positions").innerHTML = pHtml || `<div class="text-xs text-inkSec italic p-3 bg-canvas rounded-xl border border-border">No active positions.</div>`;
+      updatePendingTickets();
+      lucide.createIcons();
+    }
+        <div class="flex gap-4 shrink-0 h-[380px]">
+          <div class="card p-5 flex-1 flex flex-col">
+            <div class="flex justify-between items-start mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600"><i data-lucide="coins" class="w-5 h-5"></i></div>
+                <div>
+                  <div class="font-bold text-base leading-tight flex items-center gap-2" id="chart-symbol">XAU/USD <span class="text-xs text-inkSec font-normal">Gold / US Dollar</span></div>
+                  <div class="text-2xl font-bold tabular leading-tight text-ink mt-1" id="chart-price-label">$---</div>
+                </div>
+              </div>
+              <div class="flex gap-1 text-xs font-mono">
+                <button class="px-3 py-1.5 bg-canvas text-inkSec hover:bg-border rounded transition-colors">1H</button>
+                <button class="px-3 py-1.5 bg-primary-50 text-primary-600 font-bold border border-primary-200 rounded">4H</button>
+                <button class="px-3 py-1.5 bg-canvas text-inkSec hover:bg-border rounded transition-colors">1D</button>
+                <button class="px-3 py-1.5 bg-canvas text-inkSec hover:bg-border rounded transition-colors">1W</button>
+              </div>
+            </div>
+            <div class="flex-1 relative w-full mt-2"><canvas id="mainChart"></canvas></div>
+          </div>
+
+          <div class="card w-[320px] p-5 flex flex-col shrink-0">
+            <h3 class="font-bold text-sm mb-5 text-ink">AI Market Insight</h3>
+            <div class="flex justify-between items-center mb-6">
+              <div>
+                <div class="text-[10px] text-inkSec uppercase tracking-wider font-bold mb-1">Market Bias</div>
+                <div class="font-bold text-2xl uppercase" id="insight-bias">---</div>
+                <div class="text-[10px] text-inkSec mt-1" id="insight-conf-text">--- Confidence</div>
+              </div>
+              <div class="relative w-16 h-16">
+                <svg class="w-16 h-16" viewBox="0 0 100 100">
+                  <circle class="text-canvas stroke-current" stroke-width="8" cx="50" cy="50" r="40" fill="transparent"></circle>
+                  <circle id="insight-conf-ring" class="text-green-500 progress-ring__circle stroke-current" stroke-width="8" stroke-linecap="round" cx="50" cy="50" r="40" fill="transparent" stroke-dasharray="251.2" stroke-dashoffset="251.2"></circle>
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular" id="insight-conf-val">0%</div>
+              </div>
+            </div>
+            <div class="space-y-3 flex-1 overflow-y-auto pr-2" id="insight-details">
+              <div class="text-xs text-inkSec italic">Awaiting AI scan...</div>
+            </div>
+            <button class="w-full py-2.5 mt-4 bg-primary-50 hover:bg-primary-100 text-primary-600 border border-primary-200 text-xs font-bold rounded-lg transition-colors flex justify-center items-center gap-2">
+              View Full Analysis <i data-lucide="arrow-right" class="w-3 h-3"></i>
+            </button>
+          </div>
+        </div>
+  <script>
+    lucide.createIcons();
+    const fmtUSD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+    const state = { equity: 0, peak_equity: 0, agents: {}, pending_tickets: {}, open_positions: [], fundamentals: { events: [], news: [], macro: [] }, chart_labels: [], chart_price: [], chart_netscore: [] };
+    
+    Chart.defaults.font.family = "\"JetBrains Mono\", monospace";
+    Chart.defaults.color = "#8A8170";
+    let mainChart;
+
+    function initChart() {
+      const ctx = document.getElementById("mainChart").getContext("2d");
+      mainChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: state.chart_labels,
+          datasets: [
+            { label: "Price", data: state.chart_price, borderColor: "#18181B", backgroundColor: "transparent", yAxisID: "y", borderWidth: 2, pointRadius: 0, tension: 0.1, z: 10 },
+            { label: "NetScore", data: state.chart_netscore, borderColor: "#3B82F6", backgroundColor: "rgba(59, 130, 246, 0.1)", yAxisID: "y1", borderWidth: 1.5, fill: true, pointRadius: 0, stepped: true }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          scales: {
+            x: { grid: { display: false } },
+            y: { type: "linear", display: true, position: "right", grid: { color: "#E2DBD0", borderDash: [2, 4] } },
+            y1: { type: "linear", display: false, min: -1.5, max: 1.5 }
+          },
+          plugins: { legend: { display: false }, tooltip: { backgroundColor: "#FFFDF9", titleColor: "#18181B", bodyColor: "#52525B", borderColor: "#E2DBD0", borderWidth: 1 } }
+        }
+      });
+    }
+    <div class="flex-1 overflow-hidden flex">
+      <div class="flex-1 flex flex-col p-6 overflow-y-auto gap-6 bg-canvas">
+        <div class="grid grid-cols-4 gap-4 shrink-0">
+          <div class="card p-4">
+            <div class="text-xs text-inkSec mb-1">Total Portfolio</div>
+            <div class="text-2xl font-bold tabular mb-1 text-ink" id="val-equity">$---</div>
+            <div class="text-[10px] text-inkSec flex justify-between">
+              <span>Peak: <span id="val-peak-equity" class="tabular">---</span></span>
+            </div>
+          </div>
+          <div class="card p-4">
+            <div class="text-xs text-inkSec mb-1">Swarm Health</div>
+            <div class="text-2xl font-bold tabular mb-1 text-ink" id="val-health">--- HP</div>
+            <div class="text-[10px] text-inkSec flex justify-between">
+              <span id="val-agents-count">Active Agents: -</span>
+            </div>
+          </div>
+          <div class="card p-4">
+            <div class="text-xs text-inkSec mb-1">Market Volatility</div>
+            <div class="text-2xl font-bold tabular mb-1 text-ink" id="val-spread">--- x</div>
+            <div class="text-[10px] text-inkSec flex justify-between">
+              <span>Spread / Median</span>
+            </div>
+          </div>
+          <div class="card p-4 flex flex-col justify-between relative overflow-hidden">
+            <div class="relative z-10">
+              <div class="text-xs text-inkSec mb-1">Risk Enforcement</div>
+              <div class="text-2xl font-bold tabular mb-1 text-ink">1:5.00</div>
+              <div class="text-[10px] text-inkSec">Min Target R:R Ratio</div>
+            </div>
+            <i data-lucide="shield-check" class="w-16 h-16 absolute -right-2 -bottom-2 text-primary-50 opacity-50 z-0"></i>
+          </div>
+        </div>
+        <div class="card flex-1 flex flex-col min-h-[250px] overflow-hidden">
+          <div class="px-5 py-4 border-b border-border flex justify-between items-center bg-surface shrink-0">
+            <h3 class="font-bold text-sm text-ink flex items-center gap-2">Maker-Checker Alerting Queue</h3>
+            <div class="flex gap-4 items-center">
+              <span class="text-[10px] font-bold px-2.5 py-1 bg-yellow-50 text-yellow-600 rounded border border-yellow-200 tracking-wider uppercase" id="badge-pending">0 Pending</span>
+            </div>
+          </div>
+          <div class="flex-1 overflow-y-auto bg-canvas">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-surface border-b border-border shadow-sm z-10">
+                <tr>
+                  <th class="py-3 px-5 text-[10px] font-bold text-inkSec uppercase tracking-wider whitespace-nowrap">Ticket ID</th>
+                  <th class="py-3 px-5 text-[10px] font-bold text-inkSec uppercase tracking-wider whitespace-nowrap">Asset / Direction</th>
+                  <th class="py-3 px-5 text-[10px] font-bold text-inkSec uppercase tracking-wider">Geometry (1:5 RR)</th>
+                  <th class="py-3 px-5 text-[10px] font-bold text-inkSec uppercase tracking-wider whitespace-nowrap">Position Risk</th>
+                  <th class="py-3 px-5 text-[10px] font-bold text-inkSec uppercase tracking-wider">AI Rationale</th>
+                  <th class="py-3 px-5 text-[10px] font-bold text-inkSec uppercase tracking-wider text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="table-pending" class="divide-y divide-border">
+                <tr><td colspan="6" class="p-10 text-center text-sm text-inkSec italic bg-surface">No pending alerts. Autonomous gates actively filtering.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    setInterval(() => { document.getElementById("clock").textContent = new Date().toISOString().split("T")[1].split(".")[0] + " UTC"; }, 1000);
+    const ws = new WebSocket(`${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`);
+    ws.onmessage = (e) => {
+      if(e.data === "pong") return;
+      try {
+        const msg = JSON.parse(e.data);
+        if(msg.type === "INITIAL_STATE") {
+          state.equity = msg.data.equity; state.peak_equity = msg.data.peak_equity; state.agents = msg.data.agents || {}; state.open_positions = msg.data.open_positions || [];
+          if(msg.data.fundamentals) state.fundamentals = msg.data.fundamentals;
+          if(msg.data.pending_tickets) msg.data.pending_tickets.forEach(t => state.pending_tickets[t.ticket_id] = t);
+          if(msg.data.recent_cycles) msg.data.recent_cycles.forEach(c => { state.chart_labels.push(c.timestamp.split("T")[1].substring(0,5)); state.chart_price.push(c.snapshot_price); state.chart_netscore.push(c.consensus_net_score); });
+          renderUI(); initChart();
+        } 
+        else if (msg.type === "TRADE_ALERT") { state.pending_tickets[msg.data.ticket_id] = msg.data; updatePendingTickets(); }
+        else if (msg.type === "TRADE_LIFECYCLE_EVENT") {
+          if(msg.data.event === "POSITION_CLOSED") state.open_positions = state.open_positions.filter(p => p.position_id !== msg.data.position.position_id);
+          else { const i = state.open_positions.findIndex(p => p.position_id === msg.data.position.position_id); if(i >= 0) state.open_positions[i] = msg.data.position; else state.open_positions.push(msg.data.position); }
+          renderUI();
+        }
+        else if (msg.type === "CYCLE_COMPLETED") {
+          const c = msg.data;
+          state.chart_labels.push(c.timestamp.split("T")[1].substring(0,5)); state.chart_price.push(c.snapshot_price); state.chart_netscore.push(c.consensus_net_score);
+          if(state.chart_labels.length > 50) { state.chart_labels.shift(); state.chart_price.shift(); state.chart_netscore.shift(); }
+          if(mainChart) mainChart.update();
+          if(c.agent_advisories && c.agent_advisories.agent_technical_v1) updateTechnicals(c.agent_advisories.agent_technical_v1);
+          renderUI();
+        }
+        else if (msg.type === "MARKET_TICK") {
+          document.getElementById("top-ticker").textContent = `${msg.data.symbol}`;
+          document.getElementById("chart-price-label").textContent = `$${msg.data.bid.toFixed(3)}`;
+          document.getElementById("val-spread").textContent = `${msg.data.spread.toFixed(1)} x`;
+        }
+      } catch(ex) { console.error(ex); }
+    };
+    setInterval(() => { if(ws.readyState === WebSocket.OPEN) ws.send("ping"); }, 15000);
+  </script>
+</body>
+</html>
+      <div class="w-[340px] border-l border-border bg-surface flex flex-col h-full overflow-hidden shrink-0 z-10 shadow-[-1px_0_10px_rgba(0,0,0,0.02)]">
+        <div class="p-6 border-b border-border bg-gradient-to-b from-primary-50 to-surface">
+          <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+               <div class="w-8 h-8 rounded-lg bg-primary-100 text-primary-600 flex items-center justify-center"><i data-lucide="bot" class="w-5 h-5"></i></div>
+               <div>
+                 <h3 class="font-bold text-sm leading-tight text-primary-900">AEGIS Copilot</h3>
+                 <div class="text-[10px] text-inkSec">AI Consensus Engine</div>
+               </div>
+            </div>
+            <i data-lucide="more-horizontal" class="w-4 h-4 text-inkSec cursor-pointer"></i>
+          </div>
+          <div class="flex flex-col items-center justify-center mb-6">
+            <div class="relative w-40 h-40 mb-2">
+               <svg class="w-40 h-40" viewBox="0 0 100 100">
+                  <circle class="text-canvas stroke-current" stroke-width="8" cx="50" cy="50" r="40" fill="transparent" stroke-dasharray="188.5 251.2" stroke-dashoffset="31.4" transform="rotate(135 50 50)"></circle>
+                  <circle id="gauge-netscore" class="text-primary-500 stroke-current gauge-ring" stroke-width="8" stroke-linecap="round" cx="50" cy="50" r="40" fill="transparent" stroke-dasharray="188.5 251.2" stroke-dashoffset="219.9"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span class="text-3xl font-bold tabular text-ink" id="val-netscore">0.00</span>
+                  <span class="text-[9px] text-inkSec uppercase tracking-widest mt-1">NetScore</span>
+                </div>
+            </div>
+            <div class="text-[11px] text-inkSec bg-canvas px-3 py-1 rounded-full border border-border">Threshold: &plusmn;0.65 to Trigger</div>
+          </div>
+          <button class="w-full py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold rounded-lg transition-colors flex justify-center items-center gap-2 mb-3 shadow-sm">
+             <i data-lucide="mic" class="w-3 h-3"></i> Start Voice Chat
+          </button>
+          <div class="grid grid-cols-2 gap-2 text-[11px] font-medium text-inkSec">
+             <div class="flex items-center justify-center gap-2 bg-canvas px-3 py-2 rounded-lg cursor-pointer hover:bg-border transition-colors"><i data-lucide="check-square" class="w-3 h-3 text-primary-500"></i> Market Summary</div>
+             <div class="flex items-center justify-center gap-2 bg-canvas px-3 py-2 rounded-lg cursor-pointer hover:bg-border transition-colors"><i data-lucide="target" class="w-3 h-3 text-primary-500"></i> Check Alerts</div>
+          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto">
+          <div class="p-5 border-b border-border">
+            <h3 class="font-bold text-sm text-ink mb-4">Swarm Voting Weights</h3>
+            <div class="space-y-3" id="list-weights"><div class="text-xs text-inkSec italic">Loading agents...</div></div>
+          </div>
+          <div class="p-5 border-b border-border">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="font-bold text-sm text-ink">Fundamental Feed</h3>
+              <span class="text-[10px] text-primary-600 font-bold cursor-pointer hover:underline uppercase tracking-wider">View All</span>
+            </div>
+            <div class="space-y-4" id="list-fundamentals"><div class="text-xs text-inkSec italic">Awaiting macro data...</div></div>
+          </div>
+          <div class="p-5">
+            <h3 class="font-bold text-sm text-ink mb-4">Active Positions</h3>
+            <div class="space-y-3" id="list-positions"><div class="text-xs text-inkSec italic">No active positions.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
