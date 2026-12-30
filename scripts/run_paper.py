@@ -16,7 +16,7 @@ async def main():
 
     orchestrator = AegisOrchestrator()
     symbol = "XAUUSD"
-    base_price = 2640.0
+    base_price = 3500.0
 
     # Seed initial candles
     now = datetime.utcnow()

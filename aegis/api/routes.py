@@ -95,7 +95,7 @@ async def get_chart_history(
         return [{"time": int(c.timestamp.timestamp()), "open": c.open, "high": c.high, "low": c.low, "close": c.close, "volume": c.volume} for c in cached[-count:]]
 
     now_epoch = int(datetime.utcnow().timestamp())
-    return [{"time": now_epoch - (count - i) * 900, "open": 2640.0, "high": 2641.0, "low": 2639.0, "close": 2640.2, "volume": 100} for i in range(count)]
+    return [{"time": now_epoch - (count - i) * 900, "open": 3500.0, "high": 3501.0, "low": 3499.0, "close": 3500.2, "volume": 100} for i in range(count)]
 
 @router.get("/technicals/analysis")
 async def get_technicals_analysis(
@@ -559,7 +559,7 @@ async def get_indicators(
         if cached and len(cached) >= 20:
             df = pd.DataFrame([{"open": c.open, "high": c.high, "low": c.low, "close": c.close, "volume": c.volume} for c in cached])
         else:
-            bid = 2640.0
+            bid = 3500.0
             if MT5_AVAILABLE:
                 try:
                     t = mt5.symbol_info_tick(resolved_symbol)
@@ -673,7 +673,7 @@ async def get_smc_data(
                 current_market_price = feed.current_prices[resolved_symbol]
     except: pass
 
-    base_p = current_market_price or 2640.0
+    base_p = current_market_price or 3500.0
     if rates_m15 is not None and len(rates_m15) > 0:
         base_p = float(rates_m15[-1]["close"])
     elif cached_m15 and len(cached_m15) > 0:

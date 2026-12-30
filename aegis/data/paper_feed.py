@@ -10,9 +10,9 @@ from aegis.schemas.market import Candle
 
 # Yahoo Finance Symbol Mapper
 SYMBOL_MAP = {
-    "XAUUSD": "GC=F",      # Gold Futures
-    "XAUUSD.ecn": "GC=F",
-    "GOLD": "GC=F",
+    "XAUUSD": "PAXG-USD",  # Spot Gold equivalent with full 24/7 intraday data
+    "XAUUSD.ecn": "PAXG-USD",
+    "GOLD": "PAXG-USD",
     "BTCUSD": "BTC-USD",
     "ETHUSD": "ETH-USD",
     "SOLUSD": "SOL-USD",
@@ -45,7 +45,7 @@ class PaperFeedEngine:
         for sym in self.symbols:
             await self._warmup_history(sym)
             if sym not in self.current_prices:
-                self.current_prices[sym] = 2640.0 # fallback default for Gold
+                self.current_prices[sym] = 3500.0 # fallback default for Gold
                 
         self._task = asyncio.create_task(self._poll_loop())
         print(f"[Paper Feed] Live feed started for: {', '.join(self.symbols)}")
@@ -145,7 +145,7 @@ class PaperFeedEngine:
 
     def _load_fallback_history(self, symbol: str, tf: str):
         print(f"[Paper Feed] Loading generated fallback history for {symbol} ({tf})...")
-        base = 2640.0 if "XAU" in symbol or "GOLD" in symbol else (95000.0 if "BTC" in symbol else 1.05)
+        base = 3500.0 if "XAU" in symbol or "GOLD" in symbol else (95000.0 if "BTC" in symbol else 1.05)
         now = datetime.utcnow()
         count = 150
         delta = {"M5": 5, "M15": 15, "H1": 60, "H4": 240, "D1": 1440}[tf]
@@ -186,7 +186,7 @@ class PaperFeedEngine:
                         self.last_sync_time[symbol] = now
                     else:
                         # Simulate small random walk tick
-                        curr_p = self.current_prices.get(symbol, 2640.0)
+                        curr_p = self.current_prices.get(symbol, 3500.0)
                         pct = 0.00015 # 0.015% volatility step
                         p_diff = curr_p * random.normalvariate(0, pct)
                         self.current_prices[symbol] = round(curr_p + p_diff, 2)
