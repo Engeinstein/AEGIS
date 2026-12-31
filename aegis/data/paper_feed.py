@@ -42,15 +42,26 @@ class PaperFeedEngine:
         if self.is_running:
             return
         self.is_running = True
-        
-        # Warmup history first so charts are active immediately
-        for sym in self.symbols:
-            await self._warmup_history(sym)
-            if sym not in self.current_prices:
-                self.current_prices[sym] = 3500.0 # fallback default for Gold
-                
-        self._task = asyncio.create_task(self._poll_loop())
-        print(f"[Paper Feed] Live feed started for: {', '.join(self.symbols)}")
+        self._task = asyncio.create_task(self._background_runner())
+        print(f"[Paper Feed] Startup initiated in background for symbols: {', '.join(self.symbols)}")
+
+    async def _background_runner(self):
+        try:
+            # Warmup history first completely in the background
+            for sym in self.symbols:
+                try:
+                    await self._warmup_history(sym)
+                except Exception as e:
+                    print(f"[Paper Feed] Warmup error for {sym}: {e}")
+                if sym not in self.current_prices:
+                    self.current_prices[sym] = 3500.0 if "XAU" in sym or "GOLD" in sym else (95000.0 if "BTC" in sym else 1.05)
+            
+            print(f"[Paper Feed] Warmup complete. Starting high-frequency live poll loop for: {', '.join(self.symbols)}")
+            await self._poll_loop()
+        except asyncio.CancelledError:
+            pass
+        except Exception as e:
+            print(f"[Paper Feed] Background runner error: {e}")
 
     async def stop(self):
         self.is_running = False
