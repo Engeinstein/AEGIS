@@ -1,6 +1,7 @@
 import asyncio
 import random
 import httpx
+import yfinance as yf
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 from aegis.config import settings
@@ -28,6 +29,7 @@ class PaperFeedEngine:
         self.is_running = False
         self._task: Optional[asyncio.Task] = None
         self.current_prices: Dict[str, float] = {}
+        self.pct_changes: Dict[str, float] = {}
         self.last_sync_time: Dict[str, datetime] = {}
         self.accumulated_ticks: Dict[str, List[float]] = {}
         self.last_candle_time: Dict[str, datetime] = {}
@@ -77,71 +79,61 @@ class PaperFeedEngine:
                 self._load_fallback_history(symbol, tf)
 
     async def _fetch_and_load_history(self, symbol: str, ticker: str, tf: str, interval: str, range_str: str) -> bool:
-        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range={range_str}&interval={interval}"
-        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-        async with httpx.AsyncClient(headers=headers) as client:
-            try:
-                res = await client.get(url, timeout=10.0)
-                if res.status_code != 200:
-                    return False
-                data = res.json()
-                chart = data.get("chart", {}).get("result", [None])[0]
-                if not chart:
-                    return False
-                    
-                timestamps = chart.get("timestamp", [])
-                indicators = chart.get("indicators", {}).get("quote", [{}])[0]
-                opens = indicators.get("open", [])
-                highs = indicators.get("high", [])
-                lows = indicators.get("low", [])
-                closes = indicators.get("close", [])
-                volumes = indicators.get("volume", [])
-                
-                if not timestamps or not closes:
-                    return False
-                
-                candles = []
-                for i in range(len(timestamps)):
-                    if closes[i] is None or opens[i] is None:
-                        continue
-                    candles.append(Candle(
-                        timestamp=datetime.fromtimestamp(timestamps[i]),
-                        open=float(opens[i]),
-                        high=float(highs[i] or opens[i]),
-                        low=float(lows[i] or opens[i]),
-                        close=float(closes[i]),
-                        volume=float(volumes[i] or 100.0)
-                    ))
-                
-                if tf == "H4":
-                    # Group 1h candles into H4
-                    h4_candles = []
-                    for k in range(0, len(candles), 4):
-                        chunk = candles[k:k+4]
-                        if not chunk: continue
-                        h4_candles.append(Candle(
-                            timestamp=chunk[0].timestamp,
-                            open=chunk[0].open,
-                            high=max(c.high for c in chunk),
-                            low=min(c.low for c in chunk),
-                            close=chunk[-1].close,
-                            volume=sum(c.volume for c in chunk)
-                        ))
-                    candles = h4_candles
-
-                # Load into orchestrator
-                for c in candles:
-                    self.orchestrator.state_manager.add_candle(symbol, tf, c)
-                
-                self.last_candle_time[f"{symbol}_{tf}"] = candles[-1].timestamp
-                if tf == "M15":
-                    self.current_prices[symbol] = candles[-1].close
-                    
-                print(f"[Paper Feed] Successfully pre-warmed {len(candles)} {tf} bars for {symbol}")
-                return True
-            except Exception as e:
-                print(f"[Paper Feed] Failed to fetch historical {tf} for {symbol}: {e}")
+        try:
+            period = range_str
+            
+            def download_history():
+                t = yf.Ticker(ticker)
+                return t.history(period=period, interval=interval)
+            
+            df = await asyncio.to_thread(download_history)
+            if df.empty:
                 return False
+                
+            candles = []
+            for ts, row in df.iterrows():
+                naive_ts = ts.to_pydatetime().replace(tzinfo=None)
+                candles.append(Candle(
+                    timestamp=naive_ts,
+                    open=float(row["Open"]),
+                    high=float(row["High"]),
+                    low=float(row["Low"]),
+                    close=float(row["Close"]),
+                    volume=float(row["Volume"]) if "Volume" in row and not hasattr(row["Volume"], "__iter__") else 100.0
+                ))
+            
+            if not candles:
+                return False
+
+            if tf == "H4":
+                # Group 1h candles into H4
+                h4_candles = []
+                for k in range(0, len(candles), 4):
+                    chunk = candles[k:k+4]
+                    if not chunk: continue
+                    h4_candles.append(Candle(
+                        timestamp=chunk[0].timestamp,
+                        open=chunk[0].open,
+                        high=max(c.high for c in chunk),
+                        low=min(c.low for c in chunk),
+                        close=chunk[-1].close,
+                        volume=sum(c.volume for c in chunk)
+                    ))
+                candles = h4_candles
+
+            # Load into orchestrator
+            for c in candles:
+                self.orchestrator.state_manager.add_candle(symbol, tf, c)
+            
+            self.last_candle_time[f"{symbol}_{tf}"] = candles[-1].timestamp
+            if tf == "M15":
+                self.current_prices[symbol] = candles[-1].close
+                
+            print(f"[Paper Feed] Successfully pre-warmed {len(candles)} {tf} bars for {symbol}")
+            return True
+        except Exception as e:
+            print(f"[Paper Feed] Failed to fetch historical {tf} for {symbol} via yfinance: {e}")
+            return False
 
     def _load_fallback_history(self, symbol: str, tf: str):
         print(f"[Paper Feed] Loading generated fallback history for {symbol} ({tf})...")
@@ -209,7 +201,7 @@ class PaperFeedEngine:
                         "bid": bid,
                         "ask": ask,
                         "spread": spread,
-                        "pct_change": 0.0, # Placeholder
+                        "pct_change": self.pct_changes.get(symbol, 0.0),
                         "timestamp": datetime.utcnow().isoformat()
                     })
                     
@@ -222,20 +214,61 @@ class PaperFeedEngine:
                 await asyncio.sleep(5.0)
 
     async def _sync_live_price(self, symbol: str, ticker: str):
-        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range=1d&interval=1m"
-        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-        async with httpx.AsyncClient(headers=headers) as client:
+        clean_symbol = symbol.upper().replace(".ECN", "")
+        async with httpx.AsyncClient() as client:
             try:
-                res = await client.get(url, timeout=5.0)
-                if res.status_code == 200:
-                    data = res.json()
-                    closes = data.get("chart", {}).get("result", [{}])[0].get("indicators", {}).get("quote", [{}])[0].get("close", [])
-                    # Filter out None values and get last valid
-                    valid_closes = [c for c in closes if c is not None]
-                    if valid_closes:
-                        self.current_prices[symbol] = round(valid_closes[-1], 2)
+                if clean_symbol in ["XAUUSD", "GOLD", "BTCUSD", "ETHUSD", "SOLUSD"]:
+                    binance_map = {
+                        "XAUUSD": "PAXGUSDT",
+                        "GOLD": "PAXGUSDT",
+                        "BTCUSD": "BTCUSDT",
+                        "ETHUSD": "ETHUSDT",
+                        "SOLUSD": "SOLUSDT"
+                    }
+                    binance_symbol = binance_map.get(clean_symbol, "PAXGUSDT")
+                    url = f"https://api.binance.com/api/v3/ticker/24hr?symbol={binance_symbol}"
+                    res = await client.get(url, timeout=5.0)
+                    if res.status_code == 200:
+                        data = res.json()
+                        price = float(data.get("lastPrice"))
+                        pct_change = float(data.get("priceChangePercent"))
+                        
+                        self.current_prices[symbol] = round(price, 2 if "BTC" in clean_symbol or "ETH" in clean_symbol or "SOL" in clean_symbol or "XAU" in clean_symbol or "GOLD" in clean_symbol else 5)
+                        self.pct_changes[symbol] = pct_change
+                else:
+                    # Forex - download timezone-safe 1-day bar via yfinance for exact Close and daily % change
+                    def query_yf_forex():
+                        t = yf.Ticker(ticker)
+                        h = t.history(period="1d")
+                        if not h.empty:
+                            last_row = h.iloc[-1]
+                            open_p = float(last_row["Open"])
+                            close_p = float(last_row["Close"])
+                            pct = ((close_p - open_p) / open_p) * 100.0
+                            return close_p, pct
+                        return None, None
+                    
+                    price, pct_change = await asyncio.to_thread(query_yf_forex)
+                    if price is not None:
+                        self.current_prices[symbol] = round(price, 5 if "JPY" not in clean_symbol else 2)
+                        self.pct_changes[symbol] = pct_change
+                    else:
+                        # Fallback to completely open, unblocked ExchangeRate-API
+                        url = "https://open.er-api.com/v6/latest/USD"
+                        res = await client.get(url, timeout=5.0)
+                        if res.status_code == 200:
+                            data = res.json()
+                            rates = data.get("rates", {})
+                            if "EUR" in clean_symbol:
+                                price = 1.0 / float(rates.get("EUR", 0.94))
+                            elif "GBP" in clean_symbol:
+                                price = 1.0 / float(rates.get("GBP", 0.79))
+                            elif "JPY" in clean_symbol:
+                                price = float(rates.get("JPY", 150.0))
+                            self.current_prices[symbol] = round(price, 5 if "JPY" not in clean_symbol else 2)
+                            self.pct_changes[symbol] = 0.05
             except Exception as e:
-                # Silent ignore, fallback random walk continues
+                # print(f"[Paper Feed] Live sync error for {symbol}: {e}")
                 pass
 
     async def _check_and_trigger_cycles(self, symbol: str, current_bid: float, current_ask: float):
